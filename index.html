@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Ai Chat Pro</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#ffffff">
+    
+    <link rel="manifest" href="data:application/manifest+json,{%22name%22:%22Ai%20Chat%20Pro%22,%22short_name%22:%22AiChat%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22#f8fafc%22,%22theme_color%22:%22#0284c7%22,%22orientation%22:%22portrait%22,%22icons%22:[{%22src%22:%22https://cdn-icons-png.flaticon.com/512/12128/12128564.png%22,%22sizes%22:%22512x512%22,%22type%22:%22image/png%22}]}">
+
+    <style>
+        :root {
+            --bg-ultra: #f8fafc; 
+            --bg-panel: #ffffff; 
+            --bg-card: #f1f5f9;  
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --accent-color: #0284c7; 
+            --border-glass: rgba(0, 0, 0, 0.08);
+            --msg-user-bg: #0284c7;
+            --msg-user-text: #ffffff;
+            --chat-font-size: 1rem;
+            --success-color: #16a34a;
+        }
+
+        [data-theme="dark"] {
+            --bg-ultra: #09090b; 
+            --bg-panel: #18181b; 
+            --bg-card: #27272a;  
+            --text-primary: #f4f4f5;
+            --text-secondary: #a1a1aa;
+            --accent-color: #38bdf8; 
+            --border-glass: rgba(255, 255, 255, 0.05);
+            --msg-user-bg: #38bdf8;
+            --msg-user-text: #09090b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            background-color: var(--bg-ultra);
+            color: var(--text-primary);
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border-glass);
+            height: 60px;
+            flex-shrink: 0;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        header h1 { font-size: 1.15rem; font-weight: 700; }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            padding: 6px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .icon-btn svg {
+            width: 24px;
+            height: 24px;
+            fill: var(--text-primary);
+        }
+
+        .chat-container {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            background: var(--bg-ultra);
+        }
+
+        .message-wrapper {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 85%;
+        }
+
+        .message-wrapper.user { align-self: flex-start; }
+        .message-wrapper.ai { align-self: flex-end; }
+
+        .message {
+            padding: 12px 16px;
+            border-radius: 18px;
+            line-height: 1.5;
+            font-size: var(--chat-font-size);
+            word-wrap: break-word;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .message p { margin-bottom: 8px; }
+        .message p:last-child { margin-bottom: 0; }
+        .message ul, .message ol { padding-right: 20px; margin-bottom: 8px; }
+        .message li { margin-bottom: 4px; }
+
+        .user-message { background: var(--msg-user-bg); color: var(--msg-user-text); border-bottom-right-radius: 4px; }
+        .ai-message { background: var(--bg-panel); color: var(--text-primary); border-bottom-left-radius: 4px; border: 1px solid var(--border-glass); }
+
+        .msg-actions {
+            display: flex;
+            gap: 14px;
+            padding: 4px 8px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        .message-wrapper.user .msg-actions { justify-content: flex-start; }
+        .message-wrapper.ai .msg-actions { justify-content: flex-end; }
+
+        .action-link { cursor: pointer; display: inline-flex; align-items: center; font-weight: 600; }
+        .action-link.delete { color: #ef4444; }
+        .action-link.translate { color: var(--accent-color); }
+
+        /* بنر التثبيت الذكي والمخصص بالتطبيق */
+        #pwaInstallBanner {
+            display: none;
+            background: var(--accent-color);
+            color: white;
+            padding: 12px 16px;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-glass);
+        }
+        #pwaInstallBanner button {
+            background: white;
+            color: var(--accent-color);
+            border: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .input-bar {
+            background: var(--bg-panel);
+            border-top: 1px solid var(--border-glass);
+            padding: 12px 14px calc(12px + env(safe-area-inset-bottom)) 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        textarea {
+            flex: 1;
+            background: var(--bg-ultra);
+            border: 1px solid var(--border-glass);
+            border-radius: 12px;
+            padding: 11px 14px;
+            color: var(--text-primary);
+            resize: none;
+            height: 44px;
+            outline: none;
+            font-size: 0.95rem;
+        }
+
+        .send-btn {
+            background: var(--accent-color);
+            color: var(--msg-user-text);
+            border: none;
+            height: 44px;
+            padding: 0 18px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .mobile-drawer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 200;
+            visibility: hidden;
+            transition: visibility 0.25s;
+        }
+        .mobile-drawer.open { visibility: visible; }
+
+        .drawer-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+        .mobile-drawer.open .drawer-overlay { opacity: 1; }
+
+        .drawer-content {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 75%; 
+            max-width: 280px;
+            background: var(--bg-panel);
+            box-shadow: 0 0 20px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        #menuDrawer .drawer-content { right: 0; transform: translateX(100%); }
+        #settingsDrawer .drawer-content { left: 0; transform: translateX(-100%); }
+        
+        .mobile-drawer.open#menuDrawer .drawer-content { transform: translateX(0); }
+        .mobile-drawer.open#settingsDrawer .drawer-content { transform: translateX(0); }
+
+        .drawer-header { padding: 16px; font-size: 1.1rem; font-weight: 700; border-bottom: 1px solid var(--border-glass); display: flex; justify-content: space-between; align-items: center; }
+        .drawer-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+        .setting-item { display: flex; flex-direction: column; gap: 6px; }
+        .setting-item label { font-size: 0.85rem; color: var(--text-secondary); font-weight: 700; }
+        .setting-item select, .setting-item input {
+            width: 100%; padding: 10px; background: var(--bg-ultra); border: 1px solid var(--border-glass); border-radius: 10px; color: var(--text-primary); outline: none; font-size: 0.9rem;
+        }
+
+        .api-status-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px;
+            background: rgba(22, 163, 74, 0.1);
+            border: 1px solid rgba(22, 163, 74, 0.2);
+            border-radius: 10px;
+            color: var(--success-color);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .inline-link { color: var(--text-secondary); text-decoration: underline; cursor: pointer; font-size: 0.8rem; margin-top: 2px; }
+        .nav-btn { background: var(--accent-color); color: var(--msg-user-text); border: none; padding: 10px; border-radius: 10px; font-weight: 600; font-size: 0.9rem; text-align: center; width: 100%; }
+        .danger-btn { background: #ef4444 !important; }
+        .history-item { padding: 12px; border-radius: 10px; background: var(--bg-ultra); font-size: 0.9rem; margin-bottom: 8px; cursor: pointer; }
+        .history-item.active { background: var(--accent-color); color: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div id="pwaInstallBanner">
+            <span>تود تثبيت Ai Chat Pro كتطبيق على الهاتف؟</span>
+            <button onclick="triggerPwaInstall()">تثبيت الآن</button>
+        </div>
+
+        <header>
+            <div class="header-right">
+                <button class="icon-btn" onclick="openDrawer('menuDrawer')">
+                    <svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+                </button>
+                <h1>Ai Chat Pro</h1>
+            </div>
+            <button class="icon-btn" onclick="openDrawer('settingsDrawer')">
+                <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+            </button>
+        </header>
+
+        <div class="chat-container" id="chatContainer">
+            <div class="message-wrapper ai" id="welcome-msg">
+                <div class="message ai-message">مرحباً بك! هذا الإصدار يدعم التثبيت المباشر من المتصفح كـ تطبيق حقيقي ومستقل. الردود ستكون بالعربية مع ميزة الترجمة السريعة.</div>
+            </div>
+        </div>
+
+        <div class="input-bar">
+            <textarea id="userInput" placeholder="اسأل ميسترال أي شيء..."></textarea>
+            <button class="send-btn" onclick="sendMessage()">إرسال</button>
+        </div>
+    </div>
+
+    <div class="mobile-drawer" id="menuDrawer">
+        <div class="drawer-overlay" onclick="closeDrawer('menuDrawer')"></div>
+        <div class="drawer-content">
+            <div class="drawer-header">
+                <span>المحادثات الأخيرة</span>
+                <button class="icon-btn" onclick="closeDrawer('menuDrawer')">✕</button>
+            </div>
+            <div class="drawer-body">
+                <button class="nav-btn" onclick="startNewChat()">محادثة جديدة</button>
+                <div id="historyList" style="margin-top: 10px;"></div>
+                <button class="nav-btn danger-btn" style="margin-top: auto;" onclick="clearAllChats()">مسح السجل كاملاً</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="mobile-drawer" id="settingsDrawer">
+        <div class="drawer-overlay" onclick="closeDrawer('settingsDrawer')"></div>
+        <div class="drawer-content">
+            <div class="drawer-header">
+                <span>إعدادات متقدمة</span>
+                <button class="icon-btn" onclick="closeDrawer('settingsDrawer')">✕</button>
+            </div>
+            <div class="drawer-body">
+                <div class="setting-item">
+                    <label>مفتاح API الخاص بك (Mistral)</label>
+                    <div id="apiInputArea">
+                        <input type="text" id="apiSecretInput" placeholder="أدخل المفتاح هنا للحفظ..." onblur="saveApiKey(this.value)">
+                    </div>
+                    <div id="apiSavedArea" class="api-status-container" style="display: none;">
+                        <span>✅ الـ API مفتاح متصل ومحفوظ</span>
+                        <span class="inline-link" onclick="enableApiEdit()">تعديل المفتاح أو مسحه</span>
+                    </div>
+                </div>
+
+                <div class="setting-item">
+                    <label>مظهر التطبيق</label>
+                    <select id="themeSelect" onchange="changeTheme(this.value)">
+                        <option value="light" selected>وضع فاتح</option>
+                        <option value="dark">وضع داكن</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentApiKey = localStorage.getItem('user_api_key_mobile') || "";
+        let chatsData = JSON.parse(localStorage.getItem('chats_data_mobile')) || {};
+        let currentChatId = localStorage.getItem('active_chat_id_mobile') || "default";
+        let deferredPrompt;
+
+        // كود إلغاء البنير وحفظ خاصية التثبيت التلقائي (PWA)
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('pwaInstallBanner').style.display = 'flex';
+        });
+
+        function triggerPwaInstall() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        document.getElementById('pwaInstallBanner').style.display = 'none';
+                    }
+                    deferredPrompt = null;
+                });
+            }
+        }
+
+        // تسجيل Service Worker وهمي داخلياً لإجبار المتصفح على قبول التثبيت بنسبة 100%
+        if ('serviceWorker' in navigator) {
+            const swCode = `self.addEventListener('fetch', function(event) {});`;
+            const blob = new Blob([swCode], { type: 'application/javascript' });
+            const swUrl = URL.createObjectURL(blob);
+            navigator.serviceWorker.register(swUrl).catch(err => console.log('SW error', err));
+        }
+
+        window.onload = function() {
+            renderHistory();
+            checkApiState();
+            if(chatsData[currentChatId]) {
+                document.getElementById('chatContainer').innerHTML = chatsData[currentChatId].html;
+            }
+        };
+
+        function openDrawer(id) { document.getElementById(id).classList.add('open'); }
+        function closeDrawer(id) { document.getElementById(id).classList.remove('open'); }
+
+        function checkApiState() {
+            const inputArea = document.getElementById('apiInputArea');
+            const savedArea = document.getElementById('apiSavedArea');
+            const inputField = document.getElementById('apiSecretInput');
+
+            if (currentApiKey && currentApiKey.trim() !== "") {
+                inputArea.style.display = 'none';
+                savedArea.style.display = 'flex';
+                inputField.value = currentApiKey;
+            } else {
+                inputArea.style.display = 'block';
+                savedArea.style.display = 'none';
+                inputField.value = "";
+            }
+        }
+
+        function saveApiKey(val) {
+            if(val.trim() !== "") {
+                currentApiKey = val.trim();
+                localStorage.setItem('user_api_key_mobile', currentApiKey);
+                checkApiState();
+            }
+        }
+
+        function enableApiEdit() {
+            currentApiKey = "";
+            localStorage.removeItem('user_api_key_mobile');
+            checkApiState();
+            document.getElementById('apiSecretInput').focus();
+        }
+
+        function changeTheme(val) { document.documentElement.setAttribute('data-theme', val); }
+
+        function formatMarkdown(text) {
+            let lines = text.split('\n');
+            let html = "";
+            lines.forEach(line => {
+                let trimmed = line.trim();
+                if (trimmed.length > 0) {
+                    let cleanText = trimmed.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                    html += `<p>${cleanText}</p>`;
+                }
+            });
+            return html;
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            list.innerHTML = "";
+            Object.keys(chatsData).forEach(id => {
+                const item = document.createElement('div');
+                item.className = 'history-item' + (id === currentChatId ? ' active' : '');
+                item.innerText = chatsData[id].title || "محادثة";
+                item.onclick = () => {
+                    currentChatId = id;
+                    localStorage.setItem('active_chat_id_mobile', id);
+                    document.getElementById('chatContainer').innerHTML = chatsData[id].html;
+                    renderHistory();
+                    closeDrawer('menuDrawer');
+                };
+                list.appendChild(item);
+            });
+        }
+
+        function startNewChat() {
+            currentChatId = Date.now().toString();
+            chatsData[currentChatId] = { title: "محادثة جديدة", html: "" };
+            localStorage.setItem('chats_data_mobile', JSON.stringify(chatsData));
+            localStorage.setItem('active_chat_id_mobile', currentChatId);
+            document.getElementById('chatContainer').innerHTML = "";
+            renderHistory();
+            closeDrawer('menuDrawer');
+        }
+
+        function clearAllChats() {
+            if(confirm("هل تود مسح كل المحادثات؟")) {
+                chatsData = {};
+                localStorage.removeItem('chats_data_mobile');
+                startNewChat();
+            }
+        }
+
+        function deleteMsg(btn) {
+            if(confirm("هل تريد حذف هذه الرسالة فقط؟")) {
+                btn.closest('.message-wrapper').remove();
+                if(chatsData[currentChatId]) {
+                    chatsData[currentChatId].html = document.getElementById('chatContainer').innerHTML;
+                    localStorage.setItem('chats_data_mobile', JSON.stringify(chatsData));
+                }
+            }
+        }
+
+        function copyMsg(btn) {
+            const text = btn.closest('.message-wrapper').querySelector('.message').innerText;
+            // استخدام الطريقة القديمة والآمنة للنسخ المتوافقة مع التطبيقات المفتوحة داخلياً
+            const el = document.createElement('textarea');
+            el.value = text;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            alert("تم نسخ النص بنجاح!");
+        }
+
+        async function translateMsg(btn) {
+            const msgBox = btn.closest('.message-wrapper').querySelector('.message');
+            const currentText = msgBox.innerText;
+            btn.innerText = "جاري الترجمة...";
+
+            try {
+                const response = await fetch("https://api.mistral.ai/v1/chat/completions", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentApiKey}` },
+                    body: JSON.stringify({
+                        model: "open-mistral-nemo",
+                        messages: [{ role: "user", content: `Translate this text fully. If Arabic turn to English, if English turn to Arabic. Send only translation text:\n\n${currentText}` }]
+                    })
+                });
+                const data = await response.json();
+                if(data.choices && data.choices[0]) {
+                    msgBox.innerHTML = formatMarkdown(data.choices[0].message.content);
+                    chatsData[currentChatId].html = document.getElementById('chatContainer').innerHTML;
+                    localStorage.setItem('chats_data_mobile', JSON.stringify(chatsData));
+                }
+            } catch(e) { alert("خطأ بالاتصال"); }
+            btn.innerText = "ترجمة";
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const text = input.value.trim();
+            if(!text) return;
+
+            const welcome = document.getElementById('welcome-msg');
+            if(welcome) welcome.remove();
+
+            if(!chatsData[currentChatId] || chatsData[currentChatId].title === "محادثة جديدة") {
+                chatsData[currentChatId] = { title: text.substring(0,15) + "...", html: "" };
+            }
+
+            const container = document.getElementById('chatContainer');
+            const userWrap = document.createElement('div');
+            userWrap.className = "message-wrapper user";
+            userWrap.innerHTML = `
+                <div class="message user-message">${text}</div>
+                <div class="msg-actions">
+                    <span class="action-link" onclick="copyMsg(this)">نسخ</span>
+                    <span class="action-link delete" onclick="deleteMsg(this)">حذف</span>
+                </div>
+            `;
+            container.appendChild(userWrap);
+            input.value = "";
+            container.scrollTop = container.scrollHeight;
+
+            const aiWrap = document.createElement('div');
+            aiWrap.className = "message-wrapper ai";
+            aiWrap.innerHTML = `<div class="message ai-message">جاري التفكير...</div>`;
+            container.appendChild(aiWrap);
+            container.scrollTop = container.scrollHeight;
+
+            if(!currentApiKey) {
+                aiWrap.querySelector('.message').innerText = "الرجاء كتابة كود الـ API في الإعدادات لتشغيل المحادثة.";
+                return;
+            }
+
+            try {
+                const response = await fetch("https://api.mistral.ai/v1/chat/completions", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentApiKey}` },
+                    body: JSON.stringify({
+                        model: "open-mistral-nemo",
+                        messages: [{ role: "user", content: `${text} (ملاحظة: اكتب الرد كاملاً باللغة العربية)` }]
+                    })
+                });
+
+                const data = await response.json();
+                if(data.choices && data.choices[0]) {
+                    const reply = data.choices[0].message.content;
+                    aiWrap.innerHTML = `
+                        <div class="message ai-message">${formatMarkdown(reply)}</div>
+                        <div class="msg-actions">
+                            <span class="action-link translate" onclick="translateMsg(this)">ترجمة</span>
+                            <span class="action-link" onclick="copyMsg(this)">نسخ</span>
+                            <span class="action-link delete" onclick="deleteMsg(this)">حذف</span>
+                        </div>
+                    `;
+                }
+            } catch(e) {
+                aiWrap.querySelector('.message').innerText = "حدث خطأ بالاتصال، تأكد من الشبكة عندك.";
+            }
+
+            chatsData[currentChatId].html = container.innerHTML;
+            localStorage.setItem('chats_data_mobile', JSON.stringify(chatsData));
+            renderHistory();
+            container.scrollTop = container.scrollHeight;
+        }
+    </script>
+</body>
+</html>
